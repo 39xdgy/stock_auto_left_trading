@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  launchd agent for running the stock screener natively on macOS.
+
+  Install:
+    cp deploy/com.39xdgy.stock-screener.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.39xdgy.stock-screener.plist
+
+  Uninstall:
+    launchctl unload ~/Library/LaunchAgents/com.39xdgy.stock-screener.plist
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.39xdgy.stock-screener</string>
+
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/python3</string>
+		<string>-m</string>
+		<string>uvicorn</string>
+		<string>app.main:app</string>
+		<string>--host</string>
+		<string>0.0.0.0</string>
+		<string>--port</string>
+		<string>8002</string>
+	</array>
+
+	<!-- EDIT ME: set WorkingDirectory to the absolute path of YOUR checkout
+	     of this repository. launchd does not expand ~ or environment
+	     variables, so it must be a full absolute path. -->
+	<key>WorkingDirectory</key>
+	<string>/Users/YOUR_USER/Desktop/Tech Projects/personal/stocks/stock_auto_left_trading</string>
+
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+
+	<!-- EDIT ME: replace YOUR_USER with your macOS user name. launchd does
+	     not expand ~, so log paths must also be absolute. -->
+	<key>StandardOutPath</key>
+	<string>/Users/YOUR_USER/Library/Logs/com.39xdgy.stock-screener.out.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/YOUR_USER/Library/Logs/com.39xdgy.stock-screener.err.log</string>
+</dict>
+</plist>

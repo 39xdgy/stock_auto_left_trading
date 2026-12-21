@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Left Trading &mdash; Control Panel</title>
+<style>
+  :root {
+    --bg: #0a0d13;
+    --surface: #10141d;
+    --surface-2: #161c2a;
+    --surface-3: #1c2435;
+    --border: #232b3d;
+    --border-soft: #1a2132;
+    --text: #dde3ee;
+    --muted: #8a93a8;
+    --faint: #5d6679;
+    --accent: #5b9dff;
+    --accent-dim: rgba(91, 157, 255, 0.13);
+    --green: #3ecf8e;
+    --green-dim: rgba(62, 207, 142, 0.13);
+    --red: #f0647c;
+    --red-dim: rgba(240, 100, 124, 0.13);
+    --amber: #e8b341;
+    --amber-dim: rgba(232, 179, 65, 0.12);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- auth banner ---------- */
+  .auth-banner {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 24px;
+    background: #3a1220;
+    border-bottom: 1px solid #6e2438;
+    color: #ffd9e0;
+    font-weight: 500;
+  }
+  .auth-banner button {
+    margin-left: auto;
+    flex: none;
+  }
+  .hidden { display: none !important; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px 22px;
+    padding: 14px 28px;
+    background: rgba(13, 17, 25, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .auth-banner:not(.hidden) + .topbar { top: 41px; }
+  .brand { display: flex; flex-direction: column; margin-right: 8px; }
+  .brand .title { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+  .brand .subtitle { font-size: 11.5px; color: var(--muted); margin-top: -2px; }
+  .topbar .divider { width: 1px; height: 28px; background: var(--border); }
+
+  .stat-block { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .stat-block .label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--faint);
+  }
+  .stat-block .value { font-size: 13px; display: flex; align-items: center; gap: 8px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .badge.ok    { color: var(--green); background: var(--green-dim); border-color: rgba(62,207,142,.3); }
+  .badge.warn  { color: var(--amber); background: var(--amber-dim); border-color: rgba(232,179,65,.3); }
+  .badge.bad   { color: var(--red);   background: var(--red-dim);   border-color: rgba(240,100,124,.3); }
+  .badge.idle  { color: var(--muted); background: var(--surface-2); border-color: var(--border); }
+
+  .key-field { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .key-field input {
+    width: 190px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .key-saved { font-size: 11px; color: var(--green); opacity: 0; transition: opacity 0.3s; }
+  .key-saved.show { opacity: 1; }
+
+  /* ---------- layout ---------- */
+  main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 28px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  section.card {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .card-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+  .card-head .hint { font-size: 12px; color: var(--muted); }
+  .card-head .spacer { flex: 1; }
+  .card-body { padding: 20px 22px; }
+  .card-body.flush { padding: 0; }
+
+  /* ---------- controls ---------- */
+  input[type="text"], input[type="password"], input[type="number"], select {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    padding: 7px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--faint); }
+  input.mono { font-family: var(--mono); }
+  input:disabled { opacity: 0.5; }
+  label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+  label.field > span { font-weight: 600; letter-spacing: 0.2px; }
+
+  button {
+    background: var(--surface-3);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  }
+  button:hover:not(:disabled) { background: #232c42; border-color: #2f3a55; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #0a0f1a; }
+  button.primary:hover:not(:disabled) { background: #74acff; border-color: #74acff; }
+  button.danger { color: var(--red); }
+  button.danger:hover:not(:disabled) { background: var(--red-dim); border-color: rgba(240,100,124,.4); }
+  button.small { padding: 4px 10px; font-size: 12px; }
+  button.link {
+    background: none; border: none; padding: 0;
+    color: var(--accent); font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
+  }
+  button.link:hover { background: none; color: #8cbcff; }
+
+  /* toggle switch */
+  .switch { position: relative; display: inline-block; width: 36px; height: 20px; flex: none; vertical-align: middle; }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch .track {
+    position: absolute; inset: 0;
+    background: #2a3349; border-radius: 999px;
+    transition: background 0.15s; cursor: pointer;
+  }
+  .switch .track::after {
+    content: ""; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px;
+    background: #9aa4ba; border-radius: 50%; transition: transform 0.15s, background 0.15s;
+  }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(16px); background: #fff; }
+  .switch input:disabled + .track { opacity: 0.4; cursor: not-allowed; }
+  .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- tables ---------- */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--faint);
+    font-weight: 600;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-soft);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-soft);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.num { font-family: var(--mono); font-size: 12.5px; }
+  td .mono, .mono { font-family: var(--mono); font-size: 12.5px; }
+  tbody tr.clickable { cursor: pointer; }
+  tbody tr.clickable:hover td { background: var(--surface-2); }
+  tbody tr.selected td { background: var(--accent-dim); }
+  .sub { color: var(--muted); font-size: 11.5px; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+
+  /* ---------- states ---------- */
+  .empty-state {
+    margin: 18px 22px;
+    padding: 26px 20px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .empty-state strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 13.5px; }
+  .error-state {
+    margin: 18px 22px;
+    padding: 14px 16px;
+    border: 1px solid rgba(240,100,124,.35);
+    background: var(--red-dim);
+    border-radius: var(--radius);
+    color: #ffccd5;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .error-state button { margin-left: auto; }
+  .inline-warning {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: var(--amber-dim);
+    border: 1px solid rgba(232,179,65,.3);
+    color: #f3d28a;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .form-error {
+    color: var(--red);
+    font-size: 12.5px;
+    padding: 8px 10px;
+    background: var(--red-dim);
+    border: 1px solid rgba(240,100,124,.3);
+    border-radius: 7px;
+  }
+
+  /* ---------- chips ---------- */
+  .chip-group { margin-top: 14px; }
+  .chip-group .group-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px;
+    font-weight: 700; margin-bottom: 7px; display: flex; align-items: center; gap: 7px;
+  }
+  .chip-group.entered .group-label { color: var(--green); }
+  .chip-group.left    .group-label { color: var(--red); }
+  .chip-group.stayed  .group-label { color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .chip-group.entered .chip { background: var(--green-dim); border-color: rgba(62,207,142,.35); color: #9fe8c8; }
+  .chip-group.left    .chip { background: var(--red-dim);   border-color: rgba(240,100,124,.35); color: #f7aab8; }
+  .chip.more { cursor: pointer; color: var(--accent); border-style: dashed; background: none; }
+  .chip.param { color: var(--muted); }
+  .chip.param b { color: var(--text); font-weight: 600; }
+
+  /* ---------- quick screen ---------- */
+  .form-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .form-row .grow { flex: 1 1 260px; }
+  .job-status { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
+  .progress {
+    flex: 1 1 220px; height: 6px; min-width: 160px;
+    background: var(--surface-2); border-radius: 4px; overflow: hidden;
+    border: 1px solid var(--border-soft);
+  }
+  .progress .fill { height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width 0.5s ease; }
+  .progress.indeterminate .fill { width: 35%; animation: slide 1.3s ease-in-out infinite; }
+  @keyframes slide {
+    0% { margin-left: -35%; }
+    100% { margin-left: 100%; }
+  }
+  .job-meta { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .result-summary {
+    display: flex; flex-wrap: wrap; gap: 8px 22px;
+    margin: 18px 0 4px; font-size: 12.5px; color: var(--muted);
+  }
+  .result-summary b { color: var(--text); font-family: var(--mono); }
+
+  /* ---------- feature flags ---------- */
+  .flags-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 14px;
+  }
+  .flag-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .flag-card.dirty { border-color: rgba(91,157,255,.45); }
+  .flag-card .flag-top { display: flex; align-items: center; gap: 10px; }
+  .flag-card .flag-name { font-family: var(--mono); font-size: 13px; font-weight: 700; flex: 1; }
+  .flag-card .flag-desc { margin-top: 7px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .flags-footer {
+    display: flex; align-items: center; gap: 14px;
+    margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-soft);
+  }
+  .flags-footer .note { font-size: 12px; color: var(--muted); }
+
+  /* ---------- run detail ---------- */
+  .run-detail {
+    margin: 0 22px 22px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    padding: 18px 20px;
+  }
+  .run-detail-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .run-detail-head h3 { margin: 0; font-size: 14px; }
+  .run-detail-head .meta { color: var(--muted); font-size: 12.5px; }
+  .run-detail-head button { margin-left: auto; }
+  .run-detail .table-wrap { margin-top: 16px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--surface); }
+
+  /* ---------- schedule form ---------- */
+  .sched-form {
+    border-top: 1px solid var(--border-soft);
+    padding: 18px 22px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sched-form h3 { margin: 0; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+  .cat-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cat-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-2);
+    font-size: 12px; cursor: pointer; user-select: none; color: var(--muted);
+  }
+  .cat-pill input { display: none; }
+  .cat-pill.on { border-color: rgba(91,157,255,.5); background: var(--accent-dim); color: var(--text); }
+  .checkbox-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+
+  /* ---------- toasts ---------- */
+  #toasts {
+    position: fixed; bottom: 22px; right: 22px; z-index: 100;
+    display: flex; flex-direction: column; gap: 10px; max-width: 380px;
+  }
+  .toast {
+    padding: 11px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    background: var(--surface-3);
+    box-shadow: 0 8px 30px rgba(0,0,0,.5);
+    animation: toast-in 0.18s ease-out;
+  }
+  .toast.success { border-color: rgba(62,207,142,.45); color: #c9f3e0; }
+  .toast.error   { border-color: rgba(240,100,124,.5);  color: #ffd2da; }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- dialog ---------- */
+  dialog {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    max-width: 420px;
+    width: calc(100vw - 60px);
+  }
+  dialog::backdrop { background: rgba(4, 6, 10, 0.7); }
+  dialog h3 { margin: 0 0 8px; font-size: 15px; }
+  dialog p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+  dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+  .spin {
+    display: inline-block; width: 12px; height: 12px; flex: none;
+    border: 2px solid var(--faint); border-top-color: var(--text);
+    border-radius: 50%; animation: rot 0.8s linear infinite; vertical-align: -2px;
+  }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  @media (max-width: 720px) {
+    .topbar { padding: 12px 16px; }
+    main { padding: 18px 14px 60px; }
+    .key-field { margin-left: 0; width: 100%; }
+    .key-field input { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div id="auth-banner" class="auth-banner hidden" role="alert">
+  <span>Request rejected with 401 Unauthorized &mdash; the API key below is missing or wrong.</span>
+  <button id="auth-banner-focus" class="small">Set API key</button>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="title">Left Trading</span>
+    <span class="subtitle">screener control panel</span>
+  </div>
+  <div class="divider"></div>
+  <div class="stat-block">
+    <span class="label">API</span>
+    <span class="value"><span id="health-badge" class="badge idle"><span class="dot"></span>checking&hellip;</span></span>
+  </div>
+  <div class="stat-block">
+    <span class="label">Scheduler</span>
+    <span class="value" id="scheduler-info"><span class="badge idle"><span class="dot"></span>&hellip;</span></span>
+  </div>
+  <div class="stat-block">
+    <span class="label">Universe</span>
+    <span class="value">
+      <span id="universe-info">&hellip;</span>
+      <button id="btn-refresh-universe" class="small" title="Rebuild the cached stock universe (slow, runs in background)">Refresh</button>
+    </span>
+  </div>
+  <div class="key-field">
+    <label class="field" style="flex-direction:row;align-items:center;gap:8px;">
+      <span>API key</span>
+      <input type="password" id="api-key" class="mono" placeholder="X-API-Key (optional)" autocomplete="off" spellcheck="false">
+    </label>
+    <span id="key-saved" class="key-saved">saved</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ QUICK SCREEN ============ -->
+  <section class="card" id="section-quick">
+    <div class="card-head">
+      <h2>Quick screen</h2>
+      <span class="hint">Run an async screen on a watchlist and watch it live</span>
+    </div>
+    <div class="card-body">
+      <form id="qs-form">
+        <div class="form-row">
+          <label class="field grow">
+            <span>Symbols</span>
+            <input type="text" id="qs-symbols" class="mono" placeholder="AAPL, TSLA, NVDA &hellip;" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field">
+            <span>Min hourly range %</span>
+            <input type="number" id="qs-threshold" value="2.0" min="0.1" max="20" step="0.1" style="width:120px">
+          </label>
+          <label class="field">
+            <span>Lookback days</span>
+            <input type="number" id="qs-lookback" value="5" min="1" max="30" step="1" style="width:100px">
+          </label>
+          <label class="field">
+            <span>Min avg volume</span>
+            <input type="number" id="qs-minvol" value="1000000" min="0" step="100000" style="width:130px">
+          </label>
+          <button type="submit" class="primary" id="qs-submit">Run screen</button>
+        </div>
+      </form>
+
+      <div id="qs-status" class="job-status hidden">
+        <span id="qs-status-pill" class="badge idle"><span class="dot"></span>queued</span>
+        <div class="progress" id="qs-progress"><div class="fill" id="qs-progress-fill"></div></div>
+        <span class="job-meta" id="qs-progress-text"></span>
+      </div>
+      <div id="qs-note" class="inline-warning hidden"></div>
+
+      <div id="qs-result" class="hidden">
+        <div class="result-summary" id="qs-summary"></div>
+        <div class="table-wrap" id="qs-table-wrap"></div>
+      </div>
+      <div id="qs-empty" class="empty-state hidden" style="margin:18px 0 0;"></div>
+    </div>
+  </section>
+
+  <!-- ============ SCHEDULES ============ -->
+  <section class="card" id="section-schedules">
+    <div class="card-head">
+      <h2>Schedules</h2>
+      <span class="hint">Recurring screens (cron, exchange timezone)</span>
+      <span class="spacer"></span>
+      <button class="small" id="btn-sched-refresh">Reload</button>
+    </div>
+    <div class="card-body flush">
+      <div id="sched-error" class="error-state hidden"></div>
+      <div id="sched-empty" class="empty-state hidden">
+        <strong>No schedules yet</strong>
+        Create one below &mdash; it will run on its cron and can alert on new entrants.
+      </div>
+      <div class="table-wrap" id="sched-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Cron</th>
+              <th>Enabled</th>
+              <th>Alert</th>
+              <th>Next run</th>
+              <th>Last run</th>
+              <th style="text-align:right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="sched-tbody"></tbody>
+        </table>
+      </div>
+
+      <form class="sched-form" id="sched-form">
+        <h3>New schedule</h3>
+        <div class="form-row">
+          <label class="field grow">
+            <span>Name</span>
+            <input type="text" id="sched-name" placeholder="e.g. Daily large-cap sweep" autocomplete="off">
+          </label>
+          <label class="field grow">
+            <span>Symbols (CSV, optional &mdash; overrides categories)</span>
+            <input type="text" id="sched-symbols" class="mono" placeholder="AAPL, TSLA &hellip; or leave blank" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">
+            <span>Market-cap categories</span>
+            <span class="cat-picker" id="sched-cats"></span>
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">
+            <span>Min hourly range %</span>
+            <input type="number" id="sched-threshold" value="2.0" min="0.1" max="20" step="0.1" style="width:120px">
+          </label>
+          <label class="field">
+            <span>Lookback days</span>
+            <input type="number" id="sched-lookback" value="5" min="1" max="30" step="1" style="width:100px">
+          </label>
+          <label class="field">
+            <span>Cron (exchange tz)</span>
+            <input type="text" id="sched-cron" class="mono" placeholder="35 16 * * mon-fri" autocomplete="off" spellcheck="false" style="width:180px">
+          </label>
+          <label class="checkbox-inline" style="padding-bottom:8px;">
+            <span class="switch"><input type="checkbox" id="sched-alert" checked><span class="track"></span></span>
+            Alert on new entrants
+          </label>
+          <button type="submit" class="primary" id="sched-submit">Create schedule</button>
+        </div>
+        <div id="sched-form-error" class="form-error hidden"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ RUNS ============ -->
+  <section class="card" id="section-runs">
+    <div class="card-head">
+      <h2>Run history</h2>
+      <span class="hint">Click a run to see results and what changed vs the previous identical run</span>
+      <span class="spacer"></span>
+      <button class="small" id="btn-runs-refresh">Reload</button>
+    </div>
+    <div class="card-body flush">
+      <div id="runs-error" class="error-state hidden"></div>
+      <div id="runs-empty" class="empty-state hidden"></div>
+      <div class="table-wrap" id="runs-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Run</th>
+              <th>Started</th>
+              <th>Source</th>
+              <th class="num">Duration</th>
+              <th class="num">Matched</th>
+              <th class="num">Scanned</th>
+              <th class="num">Errors</th>
+            </tr>
+          </thead>
+          <tbody id="runs-tbody"></tbody>
+        </table>
+      </div>
+      <div id="run-detail" class="run-detail hidden"></div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURE FLAGS ============ -->
+  <section class="card" id="section-flags">
+    <div class="card-head">
+      <h2>Feature flags</h2>
+      <span class="hint">Toggles apply live &mdash; no restart needed</span>
+      <span class="spacer"></span>
+      <button class="small" id="btn-flags-refresh">Reload</button>
+    </div>
+    <div class="card-body">
+      <div id="flags-error" class="error-state hidden" style="margin:0 0 14px;"></div>
+      <div id="flags-grid" class="flags-grid"></div>
+      <div class="flags-footer">
+        <button class="primary" id="flags-save" disabled>Save changes</button>
+        <button id="flags-discard" class="hidden">Discard</button>
+        <span class="note" id="flags-note"></span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toasts"></div>
+
+<dialog id="confirm-dialog">
+  <h3 id="confirm-title">Are you sure?</h3>
+  <p id="confirm-message"></p>
+  <div class="dialog-actions">
+    <button id="confirm-cancel">Cancel</button>
+    <button id="confirm-ok" class="primary">Confirm</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+
+/* ============================================================
+ * Constants + state
+ * ============================================================ */
+var API = '/api/v1';
+var LS_KEY = 'sat_panel_api_key';
+var CATEGORIES = ['mega_cap', 'large_cap', 'mid_cap', 'small_cap', 'micro_cap'];
+var DEFAULT_CATS = { mega_cap: true, large_cap: true };
+var CHIP_CAP = 50;
+
+var els = {};
+var state = {
+  features: null,        // last FeatureFlags payload from server
+  pendingFlags: {},      // local edits to flags
+  health: null,
+  runs: [],
+  selectedRunId: null,
+  runDetail: null,       // { detail, diff, diffError }
+  expandedChipGroups: {},
+  job: null,
+  jobTimer: null,
+  healthTimer: null,
+  authErrorLogged: false
+};
+
+/* ============================================================
+ * Fetch helper
+ * ============================================================ */
+function ApiError(status, message) {
+  this.status = status;
+  this.message = message;
+}
+
+function getApiKey() {
+  try { return window.localStorage.getItem(LS_KEY) || ''; } catch (e) { return ''; }
+}
+
+function setApiKey(v) {
+  try {
+    if (v) window.localStorage.setItem(LS_KEY, v);
+    else window.localStorage.removeItem(LS_KEY);
+  } catch (e) { /* storage unavailable; key lives only in the input */ }
+}
+
+function extractErrorMessage(body, status) {
+  if (body) {
+    if (typeof body.detail === 'string') return body.detail;
+    if (Array.isArray(body.detail)) {
+      return body.detail.map(function (d) {
+        var loc = Array.isArray(d.loc) ? d.loc.filter(function (p) { return p !== 'body'; }).join('.') : '';
+        return (loc ? loc + ': ' : '') + (d.msg || 'invalid');
+      }).join('; ');
+    }
+    if (body.error && body.error.message) return body.error.message;
+  }
+  return 'HTTP ' + status;
+}
+
+function api(path, opts) {
+  opts = opts || {};
+  var headers = {};
+  var k;
+  if (opts.headers) for (k in opts.headers) headers[k] = opts.headers[k];
+  var key = getApiKey();
+  if (key) headers['X-API-Key'] = key;
+  var init = { method: opts.method || 'GET', headers: headers };
+  if (opts.json !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(opts.json);
+  }
+  return fetch(path, init).then(function (res) {
+    if (res.status === 401) {
+      setAuthBanner(true);
+      throw new ApiError(401, 'Unauthorized (401) - check the API key.');
+    }
+    if (path.indexOf(API) === 0) setAuthBanner(false);
+    if (res.status === 204) return null;
+    return res.json().catch(function () { return null; }).then(function (body) {
+      if (!res.ok) throw new ApiError(res.status, extractErrorMessage(body, res.status));
+      return body;
+    });
+  }, function () {
+    throw new ApiError(0, 'Network error - is the server running on this origin?');
+  });
+}
+
+/* ============================================================
+ * Small utilities
+ * ============================================================ */
+function $(id) { return document.getElementById(id); }
+
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function isNum(n) { return typeof n === 'number' && isFinite(n); }
+
+function fmtCompact(n) {
+  if (!isNum(n)) return '—';
+  var a = Math.abs(n);
+  if (a >= 1e12) return (n / 1e12).toFixed(2) + 'T';
+  if (a >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+  if (a >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return String(Math.round(n));
+}
+
+function fmtPrice(n) {
+  if (!isNum(n)) return '—';
+  return '$' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtPct(n, digits) {
+  if (!isNum(n)) return '—';
+  return n.toFixed(digits === undefined ? 2 : digits) + '%';
+}
+
+function fmtSignedPct(n) {
+  if (!isNum(n)) return '—';
+  return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+}
+
+function parseISO(s) {
+  if (!s) return null;
+  var t = String(s);
+  // ISO strings without an explicit offset are treated as UTC
+  if (!/([zZ]|[+-]\d{2}:?\d{2})$/.test(t)) t += 'Z';
+  var d = new Date(t);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function fmtWhen(s) {
+  var d = parseISO(s);
+  if (!d) return s ? esc(s) : '—';
+  return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function ago(s) {
+  var d = parseISO(s);
+  if (!d) return '';
+  var sec = (Date.now() - d.getTime()) / 1000;
+  if (sec < 0) sec = 0;
+  if (sec < 60) return 'just now';
+  if (sec < 3600) return Math.floor(sec / 60) + 'm ago';
+  if (sec < 86400) return Math.floor(sec / 3600) + 'h ago';
+  return Math.floor(sec / 86400) + 'd ago';
+}
+
+function fmtDuration(sec) {
+  if (!isNum(sec)) return '—';
+  if (sec < 60) return sec.toFixed(1) + 's';
+  return Math.floor(sec / 60) + 'm ' + Math.round(sec % 60) + 's';
+}
+
+function parseSymbolsCSV(raw) {
+  var seen = {};
+  var out = [];
+  String(raw || '').split(/[\s,;]+/).forEach(function (tok) {
+    var s = tok.trim().toUpperCase();
+    if (s && !seen[s]) { seen[s] = true; out.push(s); }
+  });
+  return out;
+}
+
+function toast(msg, type) {
+  var el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  els.toasts.appendChild(el);
+  window.setTimeout(function () {
+    el.style.transition = 'opacity 0.3s';
+    el.style.opacity = '0';
+    window.setTimeout(function () { el.remove(); }, 320);
+  }, 4200);
+}
+
+function confirmDialog(title, message, okLabel) {
+  if (!els.confirmDialog || typeof els.confirmDialog.showModal !== 'function') {
+    return Promise.resolve(window.confirm(title + '\n\n' + message));
+  }
+  return new Promise(function (resolve) {
+    els.confirmTitle.textContent = title;
+    els.confirmMessage.textContent = message;
+    els.confirmOk.textContent = okLabel || 'Confirm';
+    function done(ok) {
+      els.confirmOk.removeEventListener('click', onOk);
+      els.confirmCancel.removeEventListener('click', onCancel);
+      els.confirmDialog.removeEventListener('cancel', onCancelEvt);
+      els.confirmDialog.close();
+      resolve(ok);
+    }
+    function onOk() { done(true); }
+    function onCancel() { done(false); }
+    function onCancelEvt(e) { e.preventDefault(); done(false); }
+    els.confirmOk.addEventListener('click', onOk);
+    els.confirmCancel.addEventListener('click', onCancel);
+    els.confirmDialog.addEventListener('cancel', onCancelEvt);
+    els.confirmDialog.showModal();
+  });
+}
+
+function setAuthBanner(show) {
+  els.authBanner.classList.toggle('hidden', !show);
+}
+
+function showError(el, message, retryFn) {
+  el.innerHTML = '<span>' + esc(message) + '</span>';
+  if (retryFn) {
+    var btn = document.createElement('button');
+    btn.className = 'small';
+    btn.textContent = 'Retry';
+    btn.addEventListener('click', retryFn);
+    el.appendChild(btn);
+  }
+  el.classList.remove('hidden');
+}
+
+/* ============================================================
+ * Health / status header
+ * ============================================================ */
+function renderHealth() {
+  var h = state.health;
+  var badge = els.healthBadge;
+  if (!h) {
+    badge.className = 'badge bad';
+    badge.innerHTML = '<span class="dot"></span>unreachable';
+    els.universeInfo.textContent = '—';
+    els.schedulerInfo.innerHTML = '<span class="badge idle"><span class="dot"></span>unknown</span>';
+    els.btnRefreshUniverse.disabled = true;
+    return;
+  }
+  var ok = h.status === 'healthy';
+  badge.className = 'badge ' + (ok ? 'ok' : 'warn');
+  badge.innerHTML = '<span class="dot"></span>' + esc(h.status || 'unknown');
+
+  var running = !!h.scheduler_running;
+  els.schedulerInfo.innerHTML = '<span class="badge ' + (running ? 'ok' : 'idle') +
+    '"><span class="dot"></span>' + (running ? 'running' : 'stopped') + '</span>';
+
+  var u = h.universe || {};
+  var bits = [];
+  if (u.available) {
+    bits.push(fmtCompact(u.total_stocks) + ' stocks');
+    if (u.last_updated) {
+      var staleTxt = ago(u.last_updated);
+      if (isNum(u.staleness_days) && u.staleness_days > 30) {
+        bits.push('<span class="neg" title="Universe cache is stale">updated ' + esc(staleTxt) + '</span>');
+      } else {
+        bits.push('updated ' + esc(staleTxt));
+      }
+    }
+  } else {
+    bits.push('<span class="neg">not available</span>');
+  }
+  if (u.refresh_in_progress) {
+    bits.push('<span class="spin" title="refresh in progress"></span> refreshing');
+  }
+  els.universeInfo.innerHTML = bits.join(' · ');
+  els.btnRefreshUniverse.disabled = !!u.refresh_in_progress;
+}
+
+function refreshHealth() {
+  return api('/health').then(function (h) {
+    state.health = h;
+    renderHealth();
+    // poll faster while a universe refresh is running
+    var fast = h && h.universe && h.universe.refresh_in_progress;
+    scheduleHealthPoll(fast ? 5000 : 30000);
+  }).catch(function () {
+    state.health = null;
+    renderHealth();
+    scheduleHealthPoll(15000);
+  });
+}
+
+function scheduleHealthPoll(ms) {
+  if (state.healthTimer) window.clearTimeout(state.healthTimer);
+  state.healthTimer = window.setTimeout(refreshHealth, ms);
+}
+
+function onRefreshUniverse() {
+  confirmDialog(
+    'Refresh stock universe?',
+    'This rebuilds the entire market-cap universe cache via yfinance. It runs in the background and can take a long time.',
+    'Start refresh'
+  ).then(function (ok) {
+    if (!ok) return;
+    api(API + '/universe/refresh', { method: 'POST' }).then(function (resp) {
+      toast(resp && resp.detail ? resp.detail : 'Universe refresh requested.',
+            resp && resp.status === 'started' ? 'success' : undefined);
+      refreshHealth();
+    }).catch(function (err) {
+      toast('Universe refresh failed: ' + err.message, 'error');
+    });
+  });
+}
+
+/* ============================================================
+ * Feature flags
+ * ============================================================ */
+var FLAG_WARNINGS = {
+  alerts: function (f) {
+    return f.alert_webhook_configured ? null :
+      'No webhook configured on the server (alert_webhook_url) - alert posts will be skipped silently.';
+  },
+  auth: function (f) {
+    return f.api_key_configured ? null :
+      'No api_key is set on the server. Requests will still be allowed (the server logs an error) so you cannot lock yourself out, but auth is not actually enforcing anything yet.';
+  },
+  market_calendar: function (f) {
+    return f.market_calendar_available ? null :
+      'pandas_market_calendars is not importable - session logic silently falls back to plain weekdays (holidays and half-days are not recognized).';
+  },
+  scheduler: function (f) {
+    return f.scheduler_available ? null :
+      'APScheduler is not importable - schedules are saved but will never execute.';
+  }
+};
+
+function flagsDirtyKeys() {
+  if (!state.features) return [];
+  var out = [];
+  Object.keys(state.pendingFlags).forEach(function (k) {
+    if (state.pendingFlags[k] !== state.features.flags[k]) out.push(k);
+  });
+  return out;
+}
+
+function renderFlags() {
+  var grid = els.flagsGrid;
+  grid.innerHTML = '';
+  var f = state.features;
+  if (!f) {
+    var empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.style.margin = '0';
+    empty.style.gridColumn = '1 / -1';
+    empty.innerHTML = '<strong>Flags unavailable</strong>Could not load feature flags from the server.';
+    grid.appendChild(empty);
+    els.flagsSave.disabled = true;
+    els.flagsDiscard.classList.add('hidden');
+    els.flagsNote.textContent = '';
+    return;
+  }
+  var names = Object.keys(f.flags);
+  names.forEach(function (name) {
+    var pendingOn = !!state.pendingFlags[name];
+    var dirty = state.pendingFlags[name] !== f.flags[name];
+    var card = document.createElement('div');
+    card.className = 'flag-card' + (dirty ? ' dirty' : '');
+
+    var top = document.createElement('div');
+    top.className = 'flag-top';
+    var nm = document.createElement('span');
+    nm.className = 'flag-name';
+    nm.textContent = name;
+    var sw = document.createElement('label');
+    sw.className = 'switch';
+    var input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = pendingOn;
+    input.setAttribute('aria-label', 'Toggle ' + name);
+    input.addEventListener('change', function () {
+      state.pendingFlags[name] = input.checked;
+      renderFlags();
+    });
+    var track = document.createElement('span');
+    track.className = 'track';
+    sw.appendChild(input);
+    sw.appendChild(track);
+    top.appendChild(nm);
+    if (dirty) {
+      var d = document.createElement('span');
+      d.className = 'badge warn';
+      d.style.fontSize = '10.5px';
+      d.textContent = 'unsaved';
+      top.appendChild(d);
+    }
+    top.appendChild(sw);
+    card.appendChild(top);
+
+    var desc = document.createElement('div');
+    desc.className = 'flag-desc';
+    desc.textContent = (f.descriptions && f.descriptions[name]) || '';
+    card.appendChild(desc);
+
+    if (pendingOn && FLAG_WARNINGS[name]) {
+      var warning = FLAG_WARNINGS[name](f);
+      if (warning) {
+        var w = document.createElement('div');
+        w.className = 'inline-warning';
+        w.textContent = warning;
+        card.appendChild(w);
+      }
+    }
+    grid.appendChild(card);
+  });
+
+  var dirtyKeys = flagsDirtyKeys();
+  els.flagsSave.disabled = dirtyKeys.length === 0;
+  els.flagsSave.textContent = dirtyKeys.length
+    ? 'Save changes (' + dirtyKeys.length + ')'
+    : 'Save changes';
+  els.flagsDiscard.classList.toggle('hidden', dirtyKeys.length === 0);
+  els.flagsNote.textContent = dirtyKeys.length
+    ? 'Pending: ' + dirtyKeys.join(', ')
+    : 'Flags are persisted server-side and take effect immediately.';
+}
+
+function loadFeatures() {
+  els.flagsError.classList.add('hidden');
+  return api(API + '/features').then(function (f) {
+    state.features = f;
+    state.pendingFlags = {};
+    Object.keys(f.flags).forEach(function (k) { state.pendingFlags[k] = f.flags[k]; });
+    renderFlags();
+    renderRunsEmptyNote();
+  }).catch(function (err) {
+    state.features = null;
+    renderFlags();
+    showError(els.flagsError, 'Could not load feature flags: ' + err.message, loadFeatures);
+  });
+}
+
+function saveFlags() {
+  var dirtyKeys = flagsDirtyKeys();
+  if (!dirtyKeys.length) return;
+  var changes = {};
+  dirtyKeys.forEach(function (k) { changes[k] = state.pendingFlags[k]; });
+  els.flagsSave.disabled = true;
+  api(API + '/features', { method: 'PUT', json: { flags: changes } }).then(function (f) {
+    state.features = f;
+    state.pendingFlags = {};
+    Object.keys(f.flags).forEach(function (k) { state.pendingFlags[k] = f.flags[k]; });
+    renderFlags();
+    renderRunsEmptyNote();
+    toast('Feature flags saved: ' + dirtyKeys.join(', '), 'success');
+  }).catch(function (err) {
+    renderFlags();
+    toast('Saving flags failed: ' + err.message, 'error');
+  });
+}
+
+function discardFlags() {
+  if (!state.features) return;
+  state.pendingFlags = {};
+  var flags = state.features.flags;
+  Object.keys(flags).forEach(function (k) { state.pendingFlags[k] = flags[k]; });
+  renderFlags();
+}
+
+/* ============================================================
+ * Request summary (shared by schedules + runs)
+ * ============================================================ */
+function summarizeRequest(req) {
+  if (!req) return '';
+  var parts = [];
+  if (req.symbols && req.symbols.length) {
+    var syms = req.symbols.slice(0, 4).join(', ');
+    if (req.symbols.length > 4) syms += ' +' + (req.symbols.length - 4);
+    parts.push(syms);
+  } else if (req.market_cap_categories && req.market_cap_categories.length) {
+    parts.push(req.market_cap_categories.map(function (c) { return String(c).replace('_cap', ''); }).join('/'));
+  }
+  if (isNum(req.volatility_threshold)) parts.push('≥' + req.volatility_threshold + '%/h');
+  if (isNum(req.lookback_days)) parts.push(req.lookback_days + 'd');
+  if (isNum(req.max_pe_ratio)) parts.push('P/E≤' + req.max_pe_ratio);
+  if (isNum(req.min_drawdown_pct)) parts.push('dd≥' + req.min_drawdown_pct + '%');
+  if (isNum(req.max_rsi)) parts.push('RSI≤' + req.max_rsi);
+  return parts.join(' · ');
+}
+
+/* ============================================================
+ * Schedules
+ * ============================================================ */
+function renderSchedules(schedules) {
+  var tbody = els.schedTbody;
+  tbody.innerHTML = '';
+  var has = schedules && schedules.length;
+  els.schedEmpty.classList.toggle('hidden', !!has);
+  els.schedTableWrap.classList.toggle('hidden', !has);
+  if (!has) return;
+
+  schedules.forEach(function (s) {
+    var tr = document.createElement('tr');
+
+    var tdName = document.createElement('td');
+    tdName.style.whiteSpace = 'normal';
+    tdName.innerHTML = '<div style="font-weight:600">' + esc(s.name) + '</div>' +
+      '<div class="sub">' + esc(summarizeRequest(s.request)) + '</div>';
+    tr.appendChild(tdName);
+
+    var tdCron = document.createElement('td');
+    tdCron.innerHTML = '<span class="mono">' + esc(s.cron) + '</span>';
+    tr.appendChild(tdCron);
+
+    tr.appendChild(makeToggleCell(s, 'enabled'));
+    tr.appendChild(makeToggleCell(s, 'alert'));
+
+    var tdNext = document.createElement('td');
+    if (s.enabled && s.next_run_time) {
+      tdNext.innerHTML = esc(fmtWhen(s.next_run_time));
+    } else if (!s.enabled) {
+      tdNext.innerHTML = '<span class="sub">paused</span>';
+    } else {
+      tdNext.innerHTML = '<span class="sub" title="Scheduler not running or schedule not registered">—</span>';
+    }
+    tr.appendChild(tdNext);
+
+    var tdLast = document.createElement('td');
+    if (s.last_run_id !== null && s.last_run_id !== undefined) {
+      var lnk = document.createElement('button');
+      lnk.className = 'link mono';
+      lnk.textContent = '#' + s.last_run_id;
+      lnk.title = 'Open run #' + s.last_run_id;
+      lnk.addEventListener('click', function () { openRun(s.last_run_id, true); });
+      tdLast.appendChild(lnk);
+    } else {
+      tdLast.innerHTML = '<span class="sub">never</span>';
+    }
+    tr.appendChild(tdLast);
+
+    var tdActions = document.createElement('td');
+    tdActions.style.textAlign = 'right';
+    var btnRun = document.createElement('button');
+    btnRun.className = 'small';
+    btnRun.textContent = 'Run now';
+    btnRun.addEventListener('click', function () { runScheduleNow(s); });
+    var btnDel = document.createElement('button');
+    btnDel.className = 'small danger';
+    btnDel.textContent = 'Delete';
+    btnDel.style.marginLeft = '8px';
+    btnDel.addEventListener('click', function () { deleteSchedule(s); });
+    tdActions.appendChild(btnRun);
+    tdActions.appendChild(btnDel);
+    tr.appendChild(tdActions);
+
+    tbody.appendChild(tr);
+  });
+}
+
+function makeToggleCell(schedule, field) {
+  var td = document.createElement('td');
+  var sw = document.createElement('label');
+  sw.className = 'switch';
+  var input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = !!schedule[field];
+  input.setAttribute('aria-label', field + ' for ' + schedule.name);
+  input.addEventListener('change', function () {
+    var next = input.checked;
+    input.disabled = true;
+    var patch = {};
+    patch[field] = next;
+    api(API + '/schedules/' + schedule.id, { method: 'PATCH', json: patch }).then(function () {
+      toast('Schedule "' + schedule.name + '": ' + field + ' ' + (next ? 'on' : 'off'), 'success');
+      loadSchedules();
+    }).catch(function (err) {
+      input.checked = !next;
+      input.disabled = false;
+      toast('Update failed: ' + err.message, 'error');
+    });
+  });
+  var track = document.createElement('span');
+  track.className = 'track';
+  sw.appendChild(input);
+  sw.appendChild(track);
+  td.appendChild(sw);
+  return td;
+}
+
+function loadSchedules() {
+  els.schedError.classList.add('hidden');
+  return api(API + '/schedules').then(function (rows) {
+    state.schedules = rows || [];
+    renderSchedules(state.schedules);
+  }).catch(function (err) {
+    els.schedEmpty.classList.add('hidden');
+    els.schedTableWrap.classList.add('hidden');
+    showError(els.schedError, 'Could not load schedules: ' + err.message, loadSchedules);
+  });
+}
+
+function runScheduleNow(schedule) {
+  api(API + '/schedules/' + schedule.id + '/run-now', { method: 'POST' }).then(function () {
+    toast('Run started for "' + schedule.name + '". It will appear under Run history when it finishes.', 'success');
+    window.setTimeout(function () { loadRuns(); loadSchedules(); }, 12000);
+  }).catch(function (err) {
+    toast('Run-now failed: ' + err.message, 'error');
+  });
+}
+
+function deleteSchedule(schedule) {
+  confirmDialog(
+    'Delete schedule "' + schedule.name + '"?',
+    'The schedule is removed permanently. Past runs are kept in run history.',
+    'Delete'
+  ).then(function (ok) {
+    if (!ok) return;
+    api(API + '/schedules/' + schedule.id, { method: 'DELETE' }).then(function () {
+      toast('Schedule "' + schedule.name + '" deleted.', 'success');
+      loadSchedules();
+    }).catch(function (err) {
+      toast('Delete failed: ' + err.message, 'error');
+    });
+  });
+}
+
+function buildCatPicker() {
+  var holder = els.schedCats;
+  holder.innerHTML = '';
+  CATEGORIES.forEach(function (cat) {
+    var lbl = document.createElement('label');
+    lbl.className = 'cat-pill' + (DEFAULT_CATS[cat] ? ' on' : '');
+    var input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = cat;
+    input.checked = !!DEFAULT_CATS[cat];
+    input.addEventListener('change', function () {
+      lbl.classList.toggle('on', input.checked);
+    });
+    lbl.appendChild(input);
+    lbl.appendChild(document.createTextNode(cat.replace('_', ' ')));
+    holder.appendChild(lbl);
+  });
+}
+
+function selectedCategories() {
+  var out = [];
+  els.schedCats.querySelectorAll('input').forEach(function (i) {
+    if (i.checked) out.push(i.value);
+  });
+  return out;
+}
+
+function onCreateSchedule(e) {
+  e.preventDefault();
+  var errBox = els.schedFormError;
+  errBox.classList.add('hidden');
+
+  var name = els.schedName.value.trim();
+  if (!name) { errBox.textContent = 'Give the schedule a name.'; errBox.classList.remove('hidden'); return; }
+
+  var symbols = parseSymbolsCSV(els.schedSymbols.value);
+  var cats = selectedCategories();
+  if (!symbols.length && !cats.length) {
+    errBox.textContent = 'Provide symbols or pick at least one market-cap category.';
+    errBox.classList.remove('hidden');
+    return;
+  }
+
+  var request = {
+    volatility_threshold: parseFloat(els.schedThreshold.value) || 2.0,
+    lookback_days: parseInt(els.schedLookback.value, 10) || 5
+  };
+  if (symbols.length) request.symbols = symbols;
+  else request.market_cap_categories = cats;
+
+  var cron = els.schedCron.value.trim();
+  var payload = {
+    name: name,
+    request: request,
+    cron: cron || null,           // null -> server default (35 16 * * mon-fri)
+    enabled: true,
+    alert: els.schedAlert.checked
+  };
+
+  els.schedSubmit.disabled = true;
+  api(API + '/schedules', { method: 'POST', json: payload }).then(function (created) {
+    els.schedSubmit.disabled = false;
+    els.schedForm.reset();
+    buildCatPicker();
+    els.schedAlert.checked = true;
+    toast('Schedule "' + created.name + '" created (cron: ' + created.cron + ').', 'success');
+    loadSchedules();
+  }).catch(function (err) {
+    els.schedSubmit.disabled = false;
+    errBox.textContent = err.message;
+    errBox.classList.remove('hidden');
+  });
+}
+
+/* ============================================================
+ * Runs
+ * ============================================================ */
+function renderRunsEmptyNote() {
+  if (state.runs && state.runs.length) return;
+  var note;
+  if (state.features && state.features.flags && state.features.flags.run_history === false) {
+    note = '<strong>Run history is off</strong>' +
+      'Screens are not being recorded. Turn on the <span class="mono">run_history</span> flag in Feature flags below, then run a screen.';
+  } else {
+    note = '<strong>No runs recorded yet</strong>' +
+      'Execute a screen (quick screen above, the API, or a schedule) and it will show up here with a diff against the previous identical run.';
+  }
+  els.runsEmpty.innerHTML = note;
+}
+
+function renderRuns() {
+  var tbody = els.runsTbody;
+  tbody.innerHTML = '';
+  var has = state.runs && state.runs.length;
+  els.runsEmpty.classList.toggle('hidden', !!has);
+  els.runsTableWrap.classList.toggle('hidden', !has);
+  if (!has) { renderRunsEmptyNote(); return; }
+
+  state.runs.forEach(function (r) {
+    var tr = document.createElement('tr');
+    tr.className = 'clickable' + (r.id === state.selectedRunId ? ' selected' : '');
+    tr.innerHTML =
+      '<td><span class="mono">#' + r.id + '</span></td>' +
+      '<td>' + esc(fmtWhen(r.started_at)) + ' <span class="sub">' + esc(ago(r.started_at)) + '</span></td>' +
+      '<td><span class="badge idle" style="font-size:11px">' + esc(r.source) + '</span>' +
+        (r.schedule_id !== null && r.schedule_id !== undefined
+          ? ' <span class="sub">sched ' + r.schedule_id + '</span>' : '') + '</td>' +
+      '<td class="num">' + esc(fmtDuration(r.duration_s)) + '</td>' +
+      '<td class="num"><b>' + r.total_matched + '</b></td>' +
+      '<td class="num">' + r.total_scanned + '</td>' +
+      '<td class="num">' + (r.total_errors > 0 ? '<span class="neg">' + r.total_errors + '</span>' : '0') + '</td>';
+    tr.addEventListener('click', function () { openRun(r.id, false); });
+    tbody.appendChild(tr);
+  });
+}
+
+function loadRuns() {
+  els.runsError.classList.add('hidden');
+  return api(API + '/runs?limit=25').then(function (rows) {
+    state.runs = rows || [];
+    renderRuns();
+  }).catch(function (err) {
+    els.runsTableWrap.classList.add('hidden');
+    els.runsEmpty.classList.add('hidden');
+    showError(els.runsError, 'Could not load run history: ' + err.message, loadRuns);
+  });
+}
+
+function openRun(runId, scrollTo) {
+  state.selectedRunId = runId;
+  state.expandedChipGroups = {};
+  renderRuns();
+  els.runDetail.classList.remove('hidden');
+  els.runDetail.innerHTML = '<span class="spin"></span> <span class="sub">Loading run #' + esc(runId) + '…</span>';
+
+  var pDetail = api(API + '/runs/' + runId);
+  var pDiff = api(API + '/runs/' + runId + '/diff').catch(function (err) { return { __error: err.message }; });
+
+  Promise.all([pDetail, pDiff]).then(function (resp) {
+    var detail = resp[0];
+    var diff = resp[1];
+    state.runDetail = {
+      detail: detail,
+      diff: diff && !diff.__error ? diff : null,
+      diffError: diff && diff.__error ? diff.__error : null
+    };
+    renderRunDetail();
+    if (scrollTo) els.runDetail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }).catch(function (err) {
+    els.runDetail.innerHTML = '';
+    var box = document.createElement('div');
+    box.className = 'error-state';
+    box.style.margin = '0';
+    showError(box, 'Could not load run #' + runId + ': ' + err.message, function () { openRun(runId, false); });
+    els.runDetail.appendChild(box);
+  });
+}
+
+function chipGroup(kind, label, items, asDict) {
+  var wrap = document.createElement('div');
+  wrap.className = 'chip-group ' + kind;
+  var head = document.createElement('div');
+  head.className = 'group-label';
+  head.textContent = label + ' (' + items.length + ')';
+  wrap.appendChild(head);
+  var chips = document.createElement('div');
+  chips.className = 'chips';
+  if (!items.length) {
+    var none = document.createElement('span');
+    none.className = 'sub';
+    none.textContent = 'none';
+    chips.appendChild(none);
+  } else {
+    var expanded = !!state.expandedChipGroups[kind];
+    var shown = expanded ? items : items.slice(0, CHIP_CAP);
+    shown.forEach(function (item) {
+      var c = document.createElement('span');
+      c.className = 'chip';
+      c.textContent = asDict ? (item && item.symbol ? item.symbol : '?') : item;
+      chips.appendChild(c);
+    });
+    if (!expanded && items.length > CHIP_CAP) {
+      var more = document.createElement('button');
+      more.className = 'chip more';
+      more.textContent = '+' + (items.length - CHIP_CAP) + ' more';
+      more.addEventListener('click', function () {
+        state.expandedChipGroups[kind] = true;
+        renderRunDetail();
+      });
+      chips.appendChild(more);
+    }
+  }
+  wrap.appendChild(chips);
+  return wrap;
+}
+
+function resultsTable(rows) {
+  var wrap = document.createElement('div');
+  wrap.className = 'table-wrap';
+  if (!rows || !rows.length) {
+    var none = document.createElement('div');
+    none.className = 'empty-state';
+    none.style.margin = '14px 0 0';
+    none.innerHTML = '<strong>No matches</strong>This run matched no symbols.';
+    return none;
+  }
+  var table = document.createElement('table');
+  table.innerHTML =
+    '<thead><tr>' +
+    '<th>Symbol</th><th class="num">Close</th><th class="num">ATR %</th>' +
+    '<th class="num">BB width %</th><th class="num">Drawdown %</th><th class="num">RSI 14</th>' +
+    '<th class="num">Gap %</th><th class="num">$ Volume</th><th class="num">P/E</th>' +
+    '</tr></thead>';
+  var tbody = document.createElement('tbody');
+  rows.forEach(function (r) {
+    var tr = document.createElement('tr');
+    var gapCls = isNum(r.last_gap_pct) ? (r.last_gap_pct > 0 ? ' pos' : (r.last_gap_pct < 0 ? ' neg' : '')) : '';
+    tr.innerHTML =
+      '<td><span class="mono" style="font-weight:700">' + esc(r.symbol) + '</span></td>' +
+      '<td class="num">' + esc(fmtPrice(r.last_close)) + '</td>' +
+      '<td class="num">' + esc(fmtPct(r.atr_pct)) + '</td>' +
+      '<td class="num">' + esc(fmtPct(r.bollinger_width_pct)) + '</td>' +
+      '<td class="num">' + esc(fmtPct(r.drawdown_from_high_pct)) + '</td>' +
+      '<td class="num">' + esc(isNum(r.rsi_14) ? r.rsi_14.toFixed(1) : '—') + '</td>' +
+      '<td class="num' + gapCls + '">' + esc(fmtSignedPct(r.last_gap_pct)) + '</td>' +
+      '<td class="num">' + esc(fmtCompact(r.avg_dollar_volume)) + '</td>' +
+      '<td class="num">' + esc(isNum(r.pe_ratio) ? r.pe_ratio.toFixed(1) : '—') + '</td>';
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  return wrap;
+}
+
+function renderRunDetail() {
+  var rd = state.runDetail;
+  var host = els.runDetail;
+  host.innerHTML = '';
+  if (!rd || !rd.detail) { host.classList.add('hidden'); return; }
+  host.classList.remove('hidden');
+  var d = rd.detail;
+
+  var head = document.createElement('div');
+  head.className = 'run-detail-head';
+  head.innerHTML =
+    '<h3>Run <span class="mono">#' + d.id + '</span></h3>' +
+    '<span class="meta">' + esc(fmtWhen(d.started_at)) + ' · ' + esc(d.source) +
+    (d.schedule_id !== null && d.schedule_id !== undefined ? ' (schedule ' + d.schedule_id + ')' : '') +
+    ' · ' + esc(fmtDuration(d.duration_s)) +
+    ' · matched <b>' + d.total_matched + '</b> / ' + d.total_scanned +
+    (d.total_errors ? ' · <span class="neg">' + d.total_errors + ' errors</span>' : '') +
+    '</span>';
+  var closeBtn = document.createElement('button');
+  closeBtn.className = 'small';
+  closeBtn.textContent = 'Close';
+  closeBtn.addEventListener('click', function () {
+    state.selectedRunId = null;
+    state.runDetail = null;
+    renderRunDetail();
+    renderRuns();
+  });
+  head.appendChild(closeBtn);
+  host.appendChild(head);
+
+  // parameters chips
+  var params = d.parameters || {};
+  var paramChips = document.createElement('div');
+  paramChips.className = 'chips';
+  paramChips.style.marginTop = '12px';
+  var skip = { include_daily_detail: 1, sort_by: 1, sort_order: 1, offset: 1 };
+  Object.keys(params).forEach(function (k) {
+    var v = params[k];
+    if (v === null || v === undefined || skip[k]) return;
+    if (Array.isArray(v)) v = v.join(', ');
+    var c = document.createElement('span');
+    c.className = 'chip param';
+    c.innerHTML = esc(k) + ' <b>' + esc(String(v)) + '</b>';
+    paramChips.appendChild(c);
+  });
+  host.appendChild(paramChips);
+
+  // diff
+  if (rd.diff) {
+    var diff = rd.diff;
+    if (diff.compared_to_run_id === null || diff.compared_to_run_id === undefined) {
+      var first = document.createElement('div');
+      first.className = 'sub';
+      first.style.marginTop = '14px';
+      first.textContent = 'First recorded run with these parameters - every match below counts as new.';
+      host.appendChild(first);
+      host.appendChild(chipGroup('entered', 'New', diff.entered || [], true));
+    } else {
+      var vs = document.createElement('div');
+      vs.className = 'sub';
+      vs.style.marginTop = '14px';
+      vs.textContent = 'Compared with run #' + diff.compared_to_run_id + ' (same parameters):';
+      host.appendChild(vs);
+      host.appendChild(chipGroup('entered', 'Entered', diff.entered || [], true));
+      host.appendChild(chipGroup('left', 'Left', diff.left || [], false));
+      host.appendChild(chipGroup('stayed', 'Stayed', diff.stayed || [], false));
+    }
+  } else if (rd.diffError) {
+    var de = document.createElement('div');
+    de.className = 'inline-warning';
+    de.textContent = 'Diff unavailable: ' + rd.diffError;
+    host.appendChild(de);
+  }
+
+  host.appendChild(resultsTable(d.results || []));
+}
+
+/* ============================================================
+ * Quick screen (async jobs)
+ * ============================================================ */
+function stopJobPolling() {
+  if (state.jobTimer) { window.clearTimeout(state.jobTimer); state.jobTimer = null; }
+}
+
+function renderJobStatus(job) {
+  els.qsStatus.classList.remove('hidden');
+  var pill = els.qsStatusPill;
+  var cls = { queued: 'idle', running: 'warn', done: 'ok', error: 'bad' }[job.status] || 'idle';
+  pill.className = 'badge ' + cls;
+  pill.innerHTML = '<span class="dot"></span>' + esc(job.status);
+
+  var total = job.progress_total || 0;
+  var completed = job.progress_completed || 0;
+  if (job.status === 'running' && total > 0) {
+    els.qsProgress.classList.remove('indeterminate');
+    els.qsProgressFill.style.width = Math.min(100, Math.round(completed / total * 100)) + '%';
+    els.qsProgressText.textContent = completed + ' / ' + total + ' symbols';
+  } else if (job.status === 'queued' || job.status === 'running') {
+    els.qsProgress.classList.add('indeterminate');
+    els.qsProgressFill.style.width = '35%';
+    els.qsProgressText.textContent = job.status === 'queued' ? 'waiting for a slot…' : 'starting…';
+  } else {
+    els.qsProgress.classList.remove('indeterminate');
+    els.qsProgressFill.style.width = job.status === 'done' ? '100%' : '0%';
+    els.qsProgressText.textContent = 'job ' + job.job_id;
+  }
+
+  if (job.deduped) {
+    els.qsNote.textContent = 'An identical screen was already in flight - attached to existing job ' + job.job_id + '.';
+    els.qsNote.classList.remove('hidden');
+  }
+}
+
+function renderJobResult(resp) {
+  els.qsResult.classList.remove('hidden');
+  els.qsEmpty.classList.add('hidden');
+
+  var bits = [
+    'scanned <b>' + resp.total_scanned + '</b>',
+    'matched <b>' + resp.total_matched + '</b>',
+    'errors <b>' + resp.total_errors + '</b>'
+  ];
+  if (resp.stale_data_symbols && resp.stale_data_symbols.length) {
+    bits.push('stale <b>' + resp.stale_data_symbols.length + '</b> (' + esc(resp.stale_data_symbols.slice(0, 6).join(', ')) +
+      (resp.stale_data_symbols.length > 6 ? ', …' : '') + ')');
+  }
+  if (resp.failed_symbols && resp.failed_symbols.length) {
+    bits.push('<span class="neg">failed: ' + esc(resp.failed_symbols.slice(0, 6).join(', ')) +
+      (resp.failed_symbols.length > 6 ? ', …' : '') + '</span>');
+  }
+  if (resp.run_id !== null && resp.run_id !== undefined) {
+    bits.push('recorded as run <b>#' + resp.run_id + '</b>');
+  }
+  els.qsSummary.innerHTML = bits.map(function (b) { return '<span>' + b + '</span>'; }).join('');
+
+  var wrap = els.qsTableWrap;
+  wrap.innerHTML = '';
+  var stocks = resp.stocks || [];
+  if (!stocks.length) {
+    // keep the summary line visible, show an empty state instead of a table
+    els.qsEmpty.innerHTML = '<strong>No matches</strong>' +
+      'Scanned ' + resp.total_scanned + ' symbol(s); none met the volatility/volume bar.' +
+      (resp.run_id !== null && resp.run_id !== undefined ? ' Recorded as run #' + resp.run_id + '.' : '');
+    els.qsEmpty.classList.remove('hidden');
+    return;
+  }
+
+  var table = document.createElement('table');
+  table.innerHTML =
+    '<thead><tr>' +
+    '<th>Symbol</th><th class="num">Close</th><th class="num">ATR %</th>' +
+    '<th class="num">Drawdown %</th><th class="num">RSI 14</th><th class="num">$ Volume</th>' +
+    '<th>Data as of</th>' +
+    '</tr></thead>';
+  var tbody = document.createElement('tbody');
+  stocks.forEach(function (s) {
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><span class="mono" style="font-weight:700">' + esc(s.symbol) + '</span>' +
+      ' <span class="sub">' + esc(s.name || '') + '</span></td>' +
+      '<td class="num">' + esc(fmtPrice(s.last_close)) + '</td>' +
+      '<td class="num">' + esc(fmtPct(s.atr_pct)) + '</td>' +
+      '<td class="num">' + esc(fmtPct(s.drawdown_from_high_pct)) + '</td>' +
+      '<td class="num">' + esc(isNum(s.rsi_14) ? s.rsi_14.toFixed(1) : '—') + '</td>' +
+      '<td class="num">' + esc(fmtCompact(s.avg_dollar_volume)) + '</td>' +
+      '<td class="sub">' + esc(s.data_as_of ? fmtWhen(s.data_as_of) : '—') + '</td>';
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+}
+
+function pollJob(jobId) {
+  api(API + '/screener/jobs/' + jobId).then(function (job) {
+    if (!state.job || state.job.job_id !== jobId) return; // superseded
+    state.job = job;
+    renderJobStatus(job);
+    if (job.status === 'done') {
+      stopJobPolling();
+      els.qsSubmit.disabled = false;
+      if (job.result) renderJobResult(job.result);
+      loadRuns(); // run_history may have recorded it
+    } else if (job.status === 'error') {
+      stopJobPolling();
+      els.qsSubmit.disabled = false;
+      els.qsResult.classList.add('hidden');
+      els.qsEmpty.innerHTML = '<strong>Screen failed</strong>' + esc(job.error || 'Unknown error.');
+      els.qsEmpty.classList.remove('hidden');
+    } else {
+      state.jobTimer = window.setTimeout(function () { pollJob(jobId); }, 2000);
+    }
+  }).catch(function (err) {
+    if (!state.job || state.job.job_id !== jobId) return;
+    // transient poll failure: keep trying unless auth failed
+    if (err.status === 401 || err.status === 404) {
+      stopJobPolling();
+      els.qsSubmit.disabled = false;
+      els.qsEmpty.innerHTML = '<strong>Lost track of the job</strong>' + esc(err.message);
+      els.qsEmpty.classList.remove('hidden');
+    } else {
+      state.jobTimer = window.setTimeout(function () { pollJob(jobId); }, 4000);
+    }
+  });
+}
+
+function onQuickScreen(e) {
+  e.preventDefault();
+  var symbols = parseSymbolsCSV(els.qsSymbols.value);
+  els.qsEmpty.classList.add('hidden');
+  els.qsNote.classList.add('hidden');
+  if (!symbols.length) {
+    els.qsEmpty.innerHTML = '<strong>No symbols</strong>Enter at least one ticker, e.g. AAPL, TSLA.';
+    els.qsEmpty.classList.remove('hidden');
+    return;
+  }
+  var request = {
+    symbols: symbols,
+    volatility_threshold: parseFloat(els.qsThreshold.value) || 2.0,
+    lookback_days: parseInt(els.qsLookback.value, 10) || 5,
+    min_avg_daily_volume: parseInt(els.qsMinvol.value, 10) || 0,
+    include_daily_detail: false
+  };
+
+  stopJobPolling();
+  state.job = null;
+  els.qsResult.classList.add('hidden');
+  els.qsSubmit.disabled = true;
+  els.qsStatus.classList.remove('hidden');
+  els.qsStatusPill.className = 'badge idle';
+  els.qsStatusPill.innerHTML = '<span class="dot"></span>submitting…';
+  els.qsProgress.classList.add('indeterminate');
+  els.qsProgressText.textContent = '';
+
+  api(API + '/screener/jobs', { method: 'POST', json: request }).then(function (job) {
+    state.job = job;
+    renderJobStatus(job);
+    if (job.status === 'done') {
+      els.qsSubmit.disabled = false;
+      if (job.result) renderJobResult(job.result);
+    } else if (job.status === 'error') {
+      els.qsSubmit.disabled = false;
+      els.qsEmpty.innerHTML = '<strong>Screen failed</strong>' + esc(job.error || 'Unknown error.');
+      els.qsEmpty.classList.remove('hidden');
+    } else {
+      state.jobTimer = window.setTimeout(function () { pollJob(job.job_id); }, 2000);
+    }
+  }).catch(function (err) {
+    els.qsSubmit.disabled = false;
+    els.qsStatus.classList.add('hidden');
+    els.qsEmpty.innerHTML = '<strong>Could not start the screen</strong>' + esc(err.message);
+    els.qsEmpty.classList.remove('hidden');
+  });
+}
+
+/* ============================================================
+ * Init
+ * ============================================================ */
+function cacheEls() {
+  els.toasts = $('toasts');
+  els.authBanner = $('auth-banner');
+  els.authBannerFocus = $('auth-banner-focus');
+  els.apiKey = $('api-key');
+  els.keySaved = $('key-saved');
+  els.healthBadge = $('health-badge');
+  els.schedulerInfo = $('scheduler-info');
+  els.universeInfo = $('universe-info');
+  els.btnRefreshUniverse = $('btn-refresh-universe');
+
+  els.confirmDialog = $('confirm-dialog');
+  els.confirmTitle = $('confirm-title');
+  els.confirmMessage = $('confirm-message');
+  els.confirmOk = $('confirm-ok');
+  els.confirmCancel = $('confirm-cancel');
+
+  els.qsForm = $('qs-form');
+  els.qsSymbols = $('qs-symbols');
+  els.qsThreshold = $('qs-threshold');
+  els.qsLookback = $('qs-lookback');
+  els.qsMinvol = $('qs-minvol');
+  els.qsSubmit = $('qs-submit');
+  els.qsStatus = $('qs-status');
+  els.qsStatusPill = $('qs-status-pill');
+  els.qsProgress = $('qs-progress');
+  els.qsProgressFill = $('qs-progress-fill');
+  els.qsProgressText = $('qs-progress-text');
+  els.qsNote = $('qs-note');
+  els.qsResult = $('qs-result');
+  els.qsSummary = $('qs-summary');
+  els.qsTableWrap = $('qs-table-wrap');
+  els.qsEmpty = $('qs-empty');
+
+  els.schedTbody = $('sched-tbody');
+  els.schedEmpty = $('sched-empty');
+  els.schedError = $('sched-error');
+  els.schedTableWrap = $('sched-table-wrap');
+  els.schedForm = $('sched-form');
+  els.schedName = $('sched-name');
+  els.schedSymbols = $('sched-symbols');
+  els.schedCats = $('sched-cats');
+  els.schedThreshold = $('sched-threshold');
+  els.schedLookback = $('sched-lookback');
+  els.schedCron = $('sched-cron');
+  els.schedAlert = $('sched-alert');
+  els.schedSubmit = $('sched-submit');
+  els.schedFormError = $('sched-form-error');
+
+  els.runsTbody = $('runs-tbody');
+  els.runsEmpty = $('runs-empty');
+  els.runsError = $('runs-error');
+  els.runsTableWrap = $('runs-table-wrap');
+  els.runDetail = $('run-detail');
+
+  els.flagsGrid = $('flags-grid');
+  els.flagsSave = $('flags-save');
+  els.flagsDiscard = $('flags-discard');
+  els.flagsNote = $('flags-note');
+  els.flagsError = $('flags-error');
+}
+
+function reloadAll() {
+  refreshHealth();
+  loadFeatures();
+  loadSchedules();
+  loadRuns();
+}
+
+function init() {
+  cacheEls();
+  buildCatPicker();
+
+  els.apiKey.value = getApiKey();
+  els.apiKey.addEventListener('change', function () {
+    setApiKey(els.apiKey.value.trim());
+    els.keySaved.classList.add('show');
+    window.setTimeout(function () { els.keySaved.classList.remove('show'); }, 1500);
+    setAuthBanner(false);
+    reloadAll();
+  });
+  els.authBannerFocus.addEventListener('click', function () {
+    els.apiKey.focus();
+    els.apiKey.select();
+  });
+
+  els.btnRefreshUniverse.addEventListener('click', onRefreshUniverse);
+  els.qsForm.addEventListener('submit', onQuickScreen);
+  els.schedForm.addEventListener('submit', onCreateSchedule);
+  els.flagsSave.addEventListener('click', saveFlags);
+  els.flagsDiscard.addEventListener('click', discardFlags);
+  $('btn-runs-refresh').addEventListener('click', loadRuns);
+  $('btn-sched-refresh').addEventListener('click', loadSchedules);
+  $('btn-flags-refresh').addEventListener('click', loadFeatures);
+
+  reloadAll();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# VCS / secrets
+.git
+.gitignore
+.env
+
+# Tests and tooling
+tests/
+.venv
+__pycache__
+**/__pycache__
+**/*.pyc
+
+# Local state -- provided at runtime via the ./data volume instead
+*.db*
+stocks_by_market_cap.json
+feature_flags.json
+data/
+
+# Host-only deployment files
+deploy/
+Dockerfile
+docker-compose.yml
+.dockerignore

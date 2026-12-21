@@ -1,0 +1,23 @@
+# Environment / secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# OS
+.DS_Store
+
+# Regenerable universe cache (~788KB) — rebuild via POST /api/v1/universe/refresh
+stocks_by_market_cap.json
+
+# Runtime state (run history database + WAL/SHM/journal sidecars,
+# feature flag overrides)
+screener_history.db*
+feature_flags.json
+
+# Scratch
+*.tmp

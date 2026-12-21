@@ -1,0 +1,18 @@
+services:
+  stock-screener:
+    build: .
+    container_name: stock-screener
+    ports:
+      - "8002:8002"
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      # Persistent state (universe cache, run history DB, feature flags)
+      # lives on the host in ./data and survives image rebuilds.
+      - ./data:/app/data
+    environment:
+      STOCKS_CACHE_FILE: /app/data/stocks_by_market_cap.json
+      HISTORY_DB_FILE: /app/data/screener_history.db
+      FEATURE_FLAGS_FILE: /app/data/feature_flags.json
