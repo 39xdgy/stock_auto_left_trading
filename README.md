@@ -409,6 +409,21 @@ launchctl unload ~/Library/LaunchAgents/com.39xdgy.stock-screener.plist  # stop
 tail -f ~/Library/Logs/com.39xdgy.stock-screener.err.log                 # logs
 ```
 
+**Don't point `WorkingDirectory` at a checkout under `~/Desktop`,
+`~/Documents` or `~/Downloads`.** macOS privacy protection stops launchd
+agents from reading those folders, and the app crash-loops with
+`PermissionError: [Errno 1] Operation not permitted` in the error log. Run
+the service from its own clone elsewhere instead, and copy the runtime state
+across:
+
+```bash
+git clone -b screener <this checkout> ~/Services/stock-screener
+cp stocks_by_market_cap.json ~/Services/stock-screener/
+sqlite3 screener_history.db ".backup '$HOME/Services/stock-screener/screener_history.db'"
+# later, to deploy new code:
+git -C ~/Services/stock-screener pull && launchctl kickstart -k gui/$(id -u)/com.39xdgy.stock-screener
+```
+
 `KeepAlive` restarts the process if it crashes. The app reads `.env` from the
 working directory, so configuration works the same as a manual run. Tip: set
 `LOG_FILE` for rotating file logs instead of relying on the launchd redirect.

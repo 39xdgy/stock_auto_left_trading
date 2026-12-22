@@ -22,16 +22,18 @@
 		<string>uvicorn</string>
 		<string>app.main:app</string>
 		<string>--host</string>
-		<string>0.0.0.0</string>
+		<string>127.0.0.1</string>
 		<string>--port</string>
 		<string>8002</string>
 	</array>
 
 	<!-- EDIT ME: set WorkingDirectory to the absolute path of YOUR checkout
 	     of this repository. launchd does not expand ~ or environment
-	     variables, so it must be a full absolute path. -->
+	     variables, so it must be a full absolute path. Not under Desktop,
+	     Documents or Downloads: macOS blocks launchd agents from reading
+	     those, and the app crash-loops (see README "launchd"). -->
 	<key>WorkingDirectory</key>
-	<string>/Users/YOUR_USER/Desktop/Tech Projects/personal/stocks/stock_auto_left_trading</string>
+	<string>/Users/YOUR_USER/Services/stock-screener</string>
 
 	<key>RunAtLoad</key>
 	<true/>
